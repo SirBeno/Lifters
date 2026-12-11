@@ -689,7 +689,7 @@ async function boot(){
     route();renderAll();
     if(subscribed)return;subscribed=true;
     const fail=e=>{clearTimeout(slow);status(e&&e.code==='permission-denied'?'The comp data is locked. Check the Firestore rules were published.':'Lost connection to the comp data. Reopen the page to try again.')};
-    db.doc('config/main').onSnapshot(s=>{const d=s.exists?s.data():null;cfg=d?{...DEF,...d,pts:{...DEF.pts,...(d.pts||{})},calls:{...(d.calls||{})}}:null;if(!s.metadata.fromCache){const first=!cfgSeen;cfgSeen=true;if(first)adminFilled=false}renderAll()},fail);
+    db.doc('config/main').onSnapshot(s=>{const d=s.exists?s.data():null;cfg=d?{...DEF,...d,pts:{...DEF.pts,...(d.pts||{})},calls:{...(d.calls||{})}}:null;if(!s.metadata.fromCache){cfgSeen=true;adminFilled=false}renderAll()},fail);
     db.collection('subs').onSnapshot(s=>{subs=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache){subsSeen=true;clearTimeout(slow);status('')}renderAll()},fail);
   });
 }
