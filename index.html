@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+/* ======== Firebase settings ======== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCf1xJHp58hRjMCnGQf2jhJdjOdP98C2UE",
+  authDomain: "santas-little-lifters.firebaseapp.com",
+  projectId: "santas-little-lifters",
+  storageBucket: "santas-little-lifters.firebasestorage.app",
+  messagingSenderId: "304955260580",
+  appId: "1:304955260580:web:eec14339a66688f5703031"
+};
+const ADMIN_EMAIL = "beno.werner@hotmail.com";
+/* =========================================================== */
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa’s Little Lifters</title>
+<meta name="description" content="A Christmas-themed shared 12-week gym competition tracker for a group of friends. Members tap their name and log a gym visit with one button from their phone, and the page scores attendance and ranks everyone on a podium leaderboard, with weekly results and automatic weekly awards. Only the organiser can edit results or change the scoring. Like a fitness challenge scoreboard or a training-log leaderboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE everyday, a bit of banter: a mates' comp, scored seriously
+   IDEA the gym floor: rubber matting, calibrated bumper plates, a whiteboard of names
+   PICTURE the podium: top three on gold, silver and bronze blocks, the rest ranked below
+   COLOUR rubber black band, white floor, plate red leads, plate blue / yellow / green support
+   TYPE Barlow Condensed 700 + Barlow
+   LAYOUT tabs on top; rack band full width; tables and cards below; phone stacks in one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--ink:light-dark(#15161a,#f0f0ec);--mute:light-dark(#5b5f66,#a2a6ad);--line:light-dark(#e2e2de,#2a2c31);--panel:light-dark(#f4f4f1,#1a1c20);--rub:light-dark(#18191c,#0a0b0c);--red:#d7263d;--blue:#1f5fbf;--yel:#f2c230;--grn:#2f9e5a;--steel:#b9bcc2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,5vw,38px)}h3{font-size:22px}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+.mute{color:var(--mute)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:44px;padding:10px 18px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+.btn.go{background:var(--red);border-color:var(--red);color:#fff}.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:default}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}th{font-size:13px;font-weight:600;color:var(--mute)}td.r,th.r{text-align:right}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:7px 5px}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--rub);color:#fff;padding:0 max(5vw,16px)}
+.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:58px}
+.brand{font:700 22px/1 "Barlow Condensed",sans-serif;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand svg{flex:none}
+.bot{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--rub);display:flex;justify-content:center;gap:8px;padding:10px max(5vw,16px) 12px;box-shadow:0 -1px 0 #2c2e33}
+.bot a{flex:1;max-width:280px;justify-content:center;font-size:17px;min-height:50px}
+body{padding-bottom:78px}
+.tabs a{color:#d9dade;text-decoration:none;font-weight:600;white-space:nowrap;padding:10px 12px;border-radius:8px;min-height:44px;display:flex;align-items:center}
+.tabs a{border:1.5px solid #44464c}.tabs a[aria-current=page]{background:var(--red);border-color:var(--red);color:#fff}
+
+.brand{cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#status{background:var(--yel);color:#15161a;padding:8px max(5vw,16px);font-weight:500}#status:empty{display:none}
+
+</style>
+<header class="top"><div class="wrap">
+  <div class="brand" id="brand"><svg width="36" height="30" viewBox="0 0 36 30" aria-hidden="true"><rect x="0" y="19" width="36" height="2" fill="#b9bcc2"/><rect x="7" y="12.5" width="5" height="16.5" rx="1.5" fill="#d7263d"/><rect x="24" y="11" width="5" height="18" rx="1.5" fill="#d7263d"/><path d="M5.5 11C6 5 10 1.5 16 1.5c1.5 2-1 4-1.5 9.5Z" fill="#ff5a66"/><rect x="3.5" y="9.5" width="12" height="3.6" rx="1.8" fill="#fff"/><circle cx="17" cy="2.5" r="2.4" fill="#fff"/></svg><span id="brandName">Santa’s Little Lifters</span></div>
+</div><div class="lights" id="lights" aria-hidden="true"></div></header>
+<div id="status" role="status">Connecting to the comp…</div>
+
+<style>
+.view{display:none}.view.on{display:block}
+.rackband{background:var(--rub);color:#fff;position:relative;overflow:hidden}
+.rackband>.wrap{position:relative;z-index:1}
+.snow{position:absolute;inset:0;pointer-events:none;z-index:0}
+.snow i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.7;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(var(--dx),110vh)}}
+.lights{height:20px;margin:0 calc(-1*max(5vw,16px));background:linear-gradient(#2a2c31,#2a2c31) left 5px/100% 1.5px no-repeat;display:flex;justify-content:space-around;overflow:hidden}
+.lights i{width:8px;height:12px;margin-top:5px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;animation:blink 1.6s ease-in-out infinite;box-shadow:0 0 8px currentColor;background:currentColor}
+.lights i:nth-child(4n+1){color:#ff4d5a}.lights i:nth-child(4n+2){color:#3ddc84;animation-delay:.4s}.lights i:nth-child(4n+3){color:#ffd34d;animation-delay:.8s}.lights i:nth-child(4n){color:#5ab0ff;animation-delay:1.2s}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.cane{height:10px;background:repeating-linear-gradient(-45deg,#d7263d 0 10px,#fff 10px 20px)}
+.holly{display:inline-block;width:.8em;height:.8em;margin-left:.15em;vertical-align:.05em}
+.rackhead{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin-bottom:22px}
+.rackhead h1{font-size:clamp(34px,6vw,52px)}
+.rackhead p{margin:6px 0 0;color:#c4c6cb}
+.comm{display:flex;gap:10px;align-items:flex-start;text-align:left;margin-top:12px;padding:10px 14px;border-radius:12px;border:0;background:#26272c;color:#fff;font:600 16px/1.35 Barlow,sans-serif;cursor:pointer;max-width:560px;width:100%}
+.comm svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--red)}
+.comm.in span{animation:cin .45s ease-out}@keyframes cin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.wkbar{display:flex;gap:3px;width:min(100%,320px)}.wkbar i{flex:1;height:10px;border-radius:2px;background:#33353a}.wkbar i.d{background:#fff}.wkbar i.c{background:var(--red)}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2vw,14px);align-items:end;max-width:620px;margin:0 auto;border-bottom:3px solid #3a3c41}
+.step{text-align:center;min-width:0}
+.sparkle{position:relative;display:block;width:max-content;margin:0 auto}
+.sparkle .cup{filter:drop-shadow(0 0 10px rgba(242,194,48,.55))}
+.sparkle i{position:absolute;width:20px;height:20px;background:#fff7c9;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);animation:tw 1.8s ease-in-out infinite;opacity:0}
+.sparkle i:nth-child(2){top:-4px;left:-12px;animation-delay:0s}
+.sparkle i:nth-child(3){top:8px;right:-18px;width:15px;height:15px;animation-delay:.5s}
+.sparkle i:nth-child(4){top:40%;left:-20px;width:13px;height:13px;animation-delay:1s}
+.sparkle i:nth-child(5){top:-10px;right:0;width:16px;height:16px;animation-delay:1.3s}
+.sparkle i:nth-child(6){top:30%;left:30%;width:14px;height:14px;animation-delay:.8s}
+@keyframes tw{0%,100%{transform:scale(.2) rotate(0);opacity:0}50%{transform:scale(1) rotate(45deg);opacity:1}}
+.cup{display:block;margin:0 auto 4px;height:auto}.cup.g1{width:clamp(52px,9vw,68px)}.cup.g2{width:clamp(42px,7vw,54px)}.cup.g3{width:clamp(38px,6vw,48px)}
+.step .nm{font-weight:700;font-size:clamp(17px,3.4vw,22px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.step .nm{margin-bottom:8px}
+.blk .sc{display:block;font:700 clamp(44px,10vw,64px)/.95 "Barlow Condensed",sans-serif}.blk small{display:block;font:600 13px/1.2 Barlow,sans-serif;margin-top:2px}
+.blk{border-radius:8px 8px 0 0;display:flex;flex-direction:column;align-items:center;padding-top:8px;color:#18191c;transform-origin:bottom;animation:rise .5s ease-out both}
+.blk.g1{height:clamp(124px,20vw,156px);background:var(--yel)}.blk.g2{height:clamp(98px,15vw,118px);background:#c8cbd0;animation-delay:.1s}.blk.g3{height:clamp(76px,11vw,88px);background:#c58a52;animation-delay:.2s}
+@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.rest{max-width:620px;margin:6px auto 0}
+.rrow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid #2c2e33}
+.rrow:last-child{border-bottom:0}
+.rrow{--bad:color-mix(in srgb,#7a2f22 calc(var(--f,0)*100%),#3a3c41);position:relative;padding:8px 12px;margin-top:6px;border:0!important;border-radius:10px;background:color-mix(in srgb,#3b1a14 calc(var(--f,0)*85%),#202125);min-height:64px}
+.rrow .nm{display:flex;flex-direction:column;gap:5px}
+.rrow .who2{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px}
+.spoon{width:54px;height:20px;flex:none;animation:wob 2.4s ease-in-out infinite;transform-origin:20% 60%}
+@keyframes wob{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.rrow.spooned{box-shadow:inset 0 0 0 1.5px #7a3a22}
+.rrow .st{font:600 12px/1 Barlow,sans-serif;color:color-mix(in srgb,#e24b4a calc(var(--f,0)*100%),#a2a6ad)}
+.rrow .meter{height:6px;border-radius:3px;background:#2c2e33;overflow:hidden}.rrow .meter i{display:block;height:100%;border-radius:3px;background:var(--bad);background:color-mix(in srgb,#b8462f calc(var(--f,0)*100%),#c8cbd0)}
+.rrow .pt{color:color-mix(in srgb,#e24b4a calc(var(--f,0)*100%),#fff)}
+.rrow .rk{font:700 20px "Barlow Condensed",sans-serif;color:#8d9096}.rrow .nm{font-weight:600}.rrow .pt{font:700 22px "Barlow Condensed",sans-serif}
+.empty{padding:22px;border:1.5px dashed #44464c;border-radius:10px;color:#c4c6cb}
+</style>
+<main>
+<section class="view" id="v-board">
+  <div class="band rackband"><div class="snow" id="snow" aria-hidden="true"></div><div class="wrap">
+    <div class="rackhead">
+      <div><h1><span id="compTitle">Santa’s Little Lifters</span><svg class="holly" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 20C14 8 4 10 2 6c6 0 6-4 10-2 0 4 6 4 8 16Z" fill="#2f9e5a"/><path d="M20 20C26 8 36 10 38 6c-6 0-6-4-10-2 0 4-6 4-8 16Z" fill="#23824a"/><circle cx="16" cy="24" r="5" fill="#d7263d"/><circle cx="25" cy="25" r="5" fill="#e0384d"/><circle cx="20" cy="31" r="5" fill="#c41f34"/><circle cx="14.5" cy="22.5" r="1.4" fill="#fff" opacity=".7"/></svg></h1><p id="weekLine">Loading…</p><button type="button" class="comm" id="comm" hidden aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span id="commTxt"></span></button></div>
+      <div class="wkbar" id="wkbar" aria-label="Weeks progress"></div>
+    </div>
+    <div id="rack"></div>
+  </div></div>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:32px;align-items:start}
+.heat td{text-align:center;font-variant-numeric:tabular-nums;font-size:14px;padding:8px 4px;border:2px solid var(--bg);border-radius:4px}
+.heat th{text-align:center}.heat th:first-child,.heat td:first-child{text-align:left;white-space:nowrap}
+.heat td.cur{outline:2px solid var(--ink);outline-offset:-2px}
+.cab{display:grid;gap:10px}.cab div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;background:var(--panel);border-radius:8px}
+.cups{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}.cups i{width:12px;height:12px;border-radius:50%;background:var(--yel);box-shadow:inset 0 0 0 2px #c79a12}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scroll-snap-type:x mandatory}
+.chips button{flex:none;min-width:48px;min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--panel);font-weight:700;cursor:pointer;scroll-snap-align:start}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button.fut{opacity:.45}
+.awards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:14px 0 8px}
+.aw{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 3px 14px;border-radius:12px;justify-content:flex-start;min-height:min(30svh,300px);background:var(--panel);border:1px solid var(--line)}
+.medal{width:clamp(46px,15vw,70px);height:auto;margin-bottom:8px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.18))}.medal.off{filter:grayscale(1);opacity:.35}
+.aw b{display:block;font:700 14px/1.15 Barlow,sans-serif;color:var(--mute);margin-bottom:5px}.aw small{color:var(--mute);font-size:14px;line-height:1.2;margin-top:2px}
+.aw.shame{background:#1d1a17;border:1.5px dashed #a32d2d;color:#efe6dc}.aw.shame b{color:#f09595}.aw.shame small{color:#b3a99c}.aw.shame .who{display:block;margin-bottom:4px;color:#fff}.aw.shame.empty .medal{opacity:.45}.medal.tin{filter:none;overflow:visible}
+.boo{animation:boo 3s ease-in-out infinite}@keyframes boo{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.z1,.z2,.z3{animation:zz 2.4s ease-in-out infinite}.z2{animation-delay:.4s}.z3{animation-delay:.8s}@keyframes zz{0%,100%{opacity:.25}50%{opacity:1}}
+.aw .who{font:700 clamp(19px,5.6vw,28px)/1.02 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--ink);overflow-wrap:normal;word-break:keep-all;max-width:100%}.aw.empty small{margin-top:2px}
+.call{border-left:4px solid var(--yel);padding:12px 16px;background:var(--panel);border-radius:0 10px 10px 0;margin-top:12px}
+.slog td .acts{display:flex;gap:6px;justify-content:flex-end}
+.mini{min-height:36px;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
+.mini.danger{color:var(--red);border-color:var(--red)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--yel);color:#15161a}
+</style>
+<style>
+.bywk th,.bywk td{text-align:center;padding:9px 3px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line)}
+.bywk th:first-child,.bywk td:first-child{text-align:left;white-space:nowrap;padding-right:10px;font-weight:600}
+.bywk .cur{background:color-mix(in srgb,var(--red) 14%,var(--bg));font-weight:700}
+.bywk th.cur{background:var(--red);color:#fff;border-radius:6px 6px 0 0}
+.bywk .fut{color:var(--mute)}
+.bywk .tot{font-weight:700;border-left:1px solid var(--line);padding-left:8px}
+.wkhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:6px 20px}
+.wkgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:6px}
+#awards,#awSeason{margin:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,1.5vw,12px)}
+@media(max-width:820px){.wkgrid{grid-template-columns:minmax(0,1fr)}}
+.sub{font-size:22px;margin:0 0 8px}.awh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:10px 0 8px}.awh .sub{margin:0;font-size:20px}.awh .mute{font-size:13px}
+details.logd summary{cursor:pointer;font:700 22px "Barlow Condensed",sans-serif;min-height:44px;display:flex;align-items:center}
+</style>
+  <div class="cane" aria-hidden="true"></div>
+  <div class="band" id="weekly"><div class="wrap">
+    <h2>Awards</h2>
+    <div class="awh"><h3 class="sub" id="awWkH">Weekly</h3><span class="mute" id="awNote"></span></div><div class="awards" id="awards"></div>
+    <div id="callBox"></div>
+    <div class="awh" style="margin-top:14px"><h3 class="sub">Comp so far</h3></div><div class="awards" id="awSeason"></div>
+    <h2 style="margin-top:36px">Scores by week</h2>
+    <p class="mute" id="wkNote" style="margin-top:4px"></p>
+    <div class="scroll"><table class="bywk" id="wkTable"></table></div>
+  </div></div>
+  <div class="band" style="padding-top:0"><div class="wrap">
+    <details class="logd" id="logd" hidden><summary>Edit or delete sessions</summary>
+      <label style="display:flex;align-items:center;gap:10px;margin:8px 0">Week <select id="slogW" style="min-height:40px;border-radius:6px;border:1px solid var(--line);background:var(--bg);padding:4px 8px"></select></label>
+      <div class="scroll"><table class="slog" id="slog"></table></div></details>
+  </div></div>
+</section>
+
+<style>
+.logwrap{max-width:560px;margin:0 auto}
+.pick{display:grid;gap:6px;margin:16px 0 18px;font-weight:600}
+.pick[hidden]{display:none}
+.pick select{width:100%;min-height:58px;padding:10px 44px 10px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%23888' stroke-width='2.5'/%3E%3C/svg%3E") no-repeat right 16px center;-webkit-appearance:none;appearance:none;font:700 22px "Barlow Condensed",sans-serif;color:var(--ink);cursor:pointer}
+.pick select:disabled{opacity:1;border-color:var(--line);background-image:none;cursor:default}
+.big{width:100%;min-height:128px;border:0;border-radius:16px;background:var(--red);color:#fff;font:700 clamp(28px,7vw,38px)/1.05 "Barlow Condensed",sans-serif;cursor:pointer;box-shadow:0 6px 0 #9c1426;transition:transform .08s}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #9c1426}
+.big:disabled{background:var(--panel);color:var(--mute);box-shadow:none;cursor:default}
+.big.again{background:var(--ink);color:var(--bg);box-shadow:none}
+.tip{margin:22px 0 0;padding:16px 16px 14px 18px;border-radius:14px;background:var(--panel);position:relative}
+.tip .q{position:absolute;top:-14px;left:12px;font:700 56px/1 "Barlow Condensed",serif;color:var(--red)}
+.tip blockquote{margin:6px 0 10px;font:600 19px/1.3 Barlow,sans-serif;text-wrap:pretty}
+.tip .mini{min-height:36px}
+.when{text-align:center;margin:12px 0 0;font-weight:600}
+.msg{padding:10px 14px;border-radius:8px;background:var(--panel);margin-top:12px}
+.msg.err{background:color-mix(in srgb,var(--red) 14%,var(--bg));color:var(--ink)}
+.recent{list-style:none;padding:0;margin:8px 0 0}
+.recent li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.f{display:grid;gap:14px}.f label{display:grid;gap:6px;font-weight:600}
+.f input,.f select,.f textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.f textarea{min-height:70px;resize:vertical}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+</style>
+<section class="view" id="v-log">
+  <div class="band"><div class="logwrap">
+    <h2>At the gym?</h2>
+    <p class="mute" id="logHint">Select your name, then hit the button. It logs the session for right now.</p>
+    <label class="pick" id="whoWrap"><span>Your name</span><select id="who"></select></label>
+    <button class="big" id="lf-go" type="button" disabled>Pick your name</button>
+    <p class="when" id="when"></p>
+    <div id="formMsg" role="status"></div>
+    <figure class="tip" id="tip"><span class="q" aria-hidden="true">&ldquo;</span><blockquote id="tipText"></blockquote><button type="button" class="mini" id="tipNext">Another one</button></figure>
+    <p class="mute" id="recent" style="margin-top:18px;text-align:center"></p>
+  </div></div>
+</section>
+
+<style>
+.adm{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px;align-items:start}
+.card{padding:18px;border-radius:12px;border:1.5px solid var(--line)}
+.card h3{margin-bottom:10px}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pts label{font-weight:500;font-size:14px}
+.acc li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.acc{list-style:none;padding:0;margin:0}
+.acc select{min-height:40px;border-radius:6px;border:1px solid var(--line);background:var(--bg);padding:4px 8px}
+</style>
+<section class="view" id="v-admin">
+  <div class="band"><div class="wrap">
+    <div class="wkhead"><h2>Admin</h2><a href="#board" class="btn" style="text-decoration:none;display:inline-flex;align-items:center;color:inherit">Back to scorecard</a></div>
+    <form class="card f" id="signin" style="max-width:420px">
+      <h3>Admin sign in</h3>
+      <label>Email<input type="email" id="si-email" autocomplete="username" required></label>
+      <label>Password<input type="password" id="si-pass" autocomplete="current-password" required></label>
+      <div id="siMsg" role="status"></div>
+      <button class="btn go" type="submit">Sign in</button>
+    </form>
+    <div id="adminOn">
+    <p class="mute">Hidden page: tap the barbell logo 5 times to get here. Edit and delete buttons for sessions are in "Edit or delete sessions" at the bottom of the scorecard. <button type="button" class="mini" id="signOut">Sign out</button></p>
+    <div class="card" id="seedCard" hidden style="margin-bottom:24px;max-width:620px"><h3>Load starting scores</h3><p class="mute" style="margin-top:0">Sets up Santa's Little Lifters (8 players, week 1 starting Mon 7 Dec, 1 point per session) and adds this week's sessions so far: Beno 3, Denis 3, Josh 2, Zai 2.</p><div id="seedMsg" role="status"></div><button class="btn go" type="button" id="seedBtn">Load starting scores</button></div>
+    <div class="adm">
+      <form class="card f" id="setForm">
+        <h3>Comp setup</h3>
+        <label>Comp name<input id="s-title" maxlength="40"></label>
+        <div class="row2">
+          <label>Start date (week 1, day 1)<input type="date" id="s-start" required></label>
+          <label>Weeks<input type="number" id="s-weeks" min="1" max="52" required></label>
+        </div>
+        <div><div style="font-weight:600;margin-bottom:6px">Players</div><div class="names" id="s-names"></div></div>
+        <h3 style="margin-top:6px">Scoring</h3>
+        <div class="pts">
+          <label>Points per session<input type="number" id="p-base" min="0" max="100"></label>
+          <label>Sessions counted per day<input type="number" id="p-cap" min="1" max="5"></label>
+          <label>Weekly target (days trained)<input type="number" id="p-target" min="1" max="7"></label>
+          <label>Bonus for hitting target<input type="number" id="p-bonus" min="0" max="100"></label>
+        </div>
+        <div id="setMsg" role="status"></div>
+        <button class="btn go" type="submit">Save setup</button>
+      </form>
+      <div style="display:grid;gap:28px">
+        <form class="card f" id="callForm">
+          <h3>Captain's call</h3>
+          <p class="mute" style="margin:0">A shout-out, roast or special award shown on that week's results.</p>
+          <label>Week<select id="c-week"></select></label>
+          <label>Message<textarea id="c-text" maxlength="200" placeholder="Dave turned up at 5am in the rain. Legend."></textarea></label>
+          <div id="callMsg" role="status"></div>
+          <button class="btn" type="submit">Save call</button>
+        </form>
+        <div class="card" hidden>
+          <h3>Linked accounts</h3>
+          <p class="mute" style="margin-top:0">Each account picks its name the first time. Fix a wrong pick here. Entries starting with "added by admin" are sessions you logged for someone.</p>
+          <ul class="acc" id="acc"></ul>
+        </div>
+        <div class="card">
+          <h3>Export</h3>
+          <p class="mute" style="margin-top:0">Copies every session as CSV, to paste into a spreadsheet.</p>
+          <button class="btn" id="csvBtn" type="button">Copy all sessions</button> <span id="csvMsg" class="mute"></span>
+        </div>
+      </div>
+    </div>
+    </div>
+  </div></div>
+</section>
+</main>
+  <nav class="tabs bot" aria-label="Sections">
+    <a href="#board" data-v="board">Scorecard</a>
+    <a href="#log" data-v="log">Log</a>
+  </nav>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.ov.on{display:flex}
+.modal{background:var(--bg);border-radius:14px;padding:20px;width:min(100%,480px);max-height:90vh;overflow:auto}
+.modal .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(calc(100% + 110px));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;transition:transform .25s;z-index:30;max-width:calc(100% - 32px)}
+.toast:empty{display:none}.hn{}@media(max-width:600px){.hn{display:none}}
+.toast.on{transform:translateX(-50%) translateY(0)}
+</style>
+<div class="ov" id="ov"><form class="modal f" id="editForm">
+  <h3 id="e-h">Edit session</h3>
+  <div class="row2"><label>Date<input type="date" id="e-date" required></label><label>Start time<input type="time" id="e-time" required></label></div>
+  <div id="e-msg" role="status"></div>
+  <div class="acts"><button class="btn" type="button" id="e-cancel">Cancel</button><button class="btn go" type="submit">Save changes</button></div>
+</form></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF={title:'Santa’s Little Lifters',start:'',weeks:12,players:[],pts:{base:1,cap:1,target:4,bonus:0},calls:{}};
+let db=null,user=null,me=null,owner=false,cfg=null,cfgSeen=false,subs=new Map(),subsSeen=false,view='board',editing=null;
+
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const fmt=s=>pd(s).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
+const C=()=>cfg||DEF;
+const wkOf=s=>{if(!C().start)return 0;const days=Math.round((pd(s)-pd(C().start))/864e5);return Math.floor(days/7)+1};
+const curW=()=>C().start?wkOf(today()):0;
+const sPts=()=>+C().pts.base||0;
+const slug=n=>'m-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+function players(){const r=(C().players||[]).filter(Boolean);for(const d of subs.values())if(d?.name&&!r.includes(d.name))r.push(d.name);return r}
+function allS(){const o=[];for(const [id,d] of subs){if(!d?.name)continue;for(const x of (d.sessions||[]))o.push({...x,doc:id,player:d.name})}return o}
+function myName(){return me&&subs.get(me)?.name||''}
+
+function weekStats(w,all){
+  const st={};for(const n of players())st[n]={name:n,sess:0,days:0,early:0,late:0,wknd:0,pts:0};
+  const byPD={};
+  for(const x of all){if(wkOf(x.date)!==w)continue;const s=st[x.player];if(!s)continue;
+    s.sess++;const t=x.time||'12:00';if(t<'07:00')s.early++;if(t>='20:00')s.late++;const dw=pd(x.date).getDay();if(dw===0||dw===6)s.wknd++;
+    (byPD[x.player+'|'+x.date]??=[]).push(x)}
+  const cap=+C().pts.cap||1,base=+C().pts.base||0;
+  for(const k in byPD){const n=k.split('|')[0];st[n].days++;st[n].pts+=Math.min(cap,byPD[k].length)*base}
+  for(const s of Object.values(st))if(s.days>=(+C().pts.target||99))s.pts+=+C().pts.bonus||0;
+  return st;
+}
+function season(){
+  const all=allS(),W=+C().weeks||12,weeks=[];const tot={};
+  for(const n of players())tot[n]={name:n,sess:0,days:0,early:0,late:0,pts:0,wins:0,hits:0,streak:0,wk:[]};
+  const cw=curW(),tg=+C().pts.target||99;
+  for(let w=1;w<=W;w++){const st=weekStats(w,all);weeks.push(st);
+    const vals=Object.values(st);const mx=Math.max(0,...vals.map(v=>v.pts));
+    for(const v of vals){const t=tot[v.name];if(!t)continue;t.sess+=v.sess;t.days+=v.days;t.early+=v.early;t.late+=v.late;t.pts+=v.pts;t.wk.push(v.pts);if(v.days>=tg)t.hits++;if(mx>0&&v.pts===mx&&w<cw)t.wins++}}
+  for(const t of Object.values(tot)){const ds=[...new Set(all.filter(x=>x.player===t.name).map(x=>x.date))].sort();let run=0,prev='';for(const d of ds){run=prev&&addD(prev,1)===d?run+1:1;if(run>t.streak)t.streak=run;prev=d}}
+  return {all,weeks,tot:Object.values(tot).sort((a,b)=>b.pts-a.pts||b.sess-a.sess||a.name.localeCompare(b.name))};
+}
+
+/* ---------- status & routing ---------- */
+function status(t){$('#status').textContent=t||''}
+function route(){const h=location.hash.slice(1);view=['log','board','admin'].includes(h)?h:'board';
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
+  document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===view)&&a.setAttribute('aria-current','page'))}
+addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+let taps=0,tapT;$('#brand').addEventListener('click',()=>{taps++;clearTimeout(tapT);tapT=setTimeout(()=>taps=0,2500);if(taps>=5){taps=0;location.hash='#admin'}});
+
+/* ---------- board ---------- */
+function renderBoard(S){
+  const c=C(),W=+c.weeks||12,cw=curW();
+  $('#compTitle').textContent=c.title||'Gym comp';$('#brandName').textContent=c.title||'Gym comp';
+  let line;
+  if(!cfg)line=owner?'Not set up yet. Open the Admin tab to add players and a start date.':'The comp admin hasn\'t set things up yet.';
+  else if(cw<1)line='Kicks off '+fmt(c.start)+'. '+W+' weeks.';
+  else if(cw>W)line='Final results. '+W+' weeks done.';
+  else line='Week '+cw+' of '+W+' · ends '+fmt(addD(c.start,cw*7-1));
+  if(cfg?.sample)line='Sample data for preview. '+line;
+  $('#weekLine').textContent=line;
+  const nc=buildComm(S);if(nc.join('|')!==COMM.join('|')){const first=!COMM.length;COMM=nc;if(first){commI=Math.floor(Math.random()*Math.max(1,COMM.length))-1;showComm()}else if(commI>=COMM.length)commI=-1}
+  $('#wkbar').innerHTML=Array.from({length:W},(_,i)=>`<i class="${i+1<cw?'d':i+1===cw?'c':''}" title="Week ${i+1}"></i>`).join('');
+  const T=S.tot,rk=t=>1+T.filter(o=>o.pts>t.pts).length,SPOON='<svg class="spoon" viewBox="0 0 60 22" role="img" aria-label="Wooden spoon"><g transform="rotate(-12 30 11)"><rect x="2" y="9" width="36" height="4.5" rx="2.2" fill="#b9773c"/><rect x="2" y="9" width="36" height="1.6" rx=".8" fill="#d8a066"/><ellipse cx="47" cy="11.2" rx="11" ry="7.5" fill="#a8652d"/><ellipse cx="47.5" cy="11.2" rx="8" ry="5" fill="#8a4f20"/><path d="M42 7.5q4-2 9 0" stroke="#d8a066" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M8 10.3h22M12 12.2h20" stroke="#8a4f20" stroke-width=".5" opacity=".6"/></g></svg>';
+  if(!T.length){$('#rack').innerHTML=`<div class="empty">No players yet. ${owner?'Add your crew on the admin page.':'Once the admin adds the crew, the podium fills up here.'}</div>`}
+  else{
+    const CUP={1:['#f2c230','#c79a12'],2:['#d6d9de','#9a9ea6'],3:['#d08f55','#8f5d30']};
+    const cup=g=>{const [c,d]=CUP[g];return `<svg class="cup g${g}" viewBox="0 0 48 58" aria-hidden="true"><path d="M11 10H4v6c0 6 4 10 9 10" fill="none" stroke="${d}" stroke-width="3"/><path d="M37 10h7v6c0 6-4 10-9 10" fill="none" stroke="${d}" stroke-width="3"/><path d="M10 5h28v13c0 10-6 17-14 17S10 28 10 18Z" fill="${c}"/><path d="M15 9v9c0 5 3 9 6 10" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/><rect x="21" y="34" width="6" height="8" fill="${d}"/><rect x="15" y="42" width="18" height="5" rx="1" fill="${c}"/><rect x="12" y="47" width="24" height="8" rx="1.5" fill="${d}"/>${g===1?'<path d="M24 11l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7Z" fill="#fff" fill-opacity=".8"/>':''}</svg>`};
+    const slot=(t,g)=>t?`<div class="step">${g===1?`<span class="sparkle">${cup(1)}<i></i><i></i><i></i><i></i><i></i></span>`:cup(g)}<div class="nm">${esc(t.name)}</div><div class="blk g${g}"><span class="sc num">${t.pts}</span><small>${t.pts===1?'point':'points'}</small></div></div>`:'<div></div>';
+    $('#rack').innerHTML=`<div class="pod">${slot(T[1],2)}${slot(T[0],1)}${slot(T[2],3)}</div><div class="rest">${(()=>{const R=T.slice(3),mr=Math.max(...R.map(rk)),r0=Math.min(...R.map(rk)),top=Math.max(1,T[0].pts);const ST=['Knocking on the podium','Mid-table','Needs a pep talk','On the couch','Bringing up the rear'];return R.map(t=>{const r=rk(t),f=mr>r0?(r-r0)/(mr-r0):0,st=ST[Math.round(f*(ST.length-1))],last=r===mr&&t.pts<T[0].pts;return `<div class="rrow${last?' spooned':''}" style="--f:${f.toFixed(2)}"><span class="rk">${r}</span><span class="nm"><span class="who2">${esc(t.name)}${last?SPOON:''}</span><span class="meter"><i style="width:${Math.max(4,Math.round(t.pts/top*100))}%"></i></span><span class="st">${st}</span></span><span class="pt num">${t.pts}</span></div>`}).join('')})()}</div>`;
+  }
+}
+
+let COMM=[],commI=-1,commT;
+const lst=a=>a.length<=1?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+function buildComm(S){
+  const T=S.tot,c=C(),W=+c.weeks||12,cw=curW(),out=[];
+  if(!cfg||cw<1||!T.length||T[0].pts===0)return cw<1&&cfg?['Kicks off '+fmt(c.start)+'. Get your gym bag packed tonight.','Twelve weeks. Eight blokes. One wooden spoon. Choose wisely.']:[];
+  const w=Math.min(cw,W),rows=Object.values(S.weeks[w-1]||{}),lw=w>1?Object.values(S.weeks[w-2]||{}):[];
+  const lead=T.filter(t=>t.pts===T[0].pts),sec=T.find(t=>t.pts<T[0].pts),lowV=T[T.length-1].pts,last=T.filter(t=>t.pts===lowV);
+  if(lead.length>1)out.push(lst(lead.map(t=>t.name))+' are locked together on '+T[0].pts+'. Somebody blink.');
+  else if(sec){const g=T[0].pts-sec.pts;out.push(g<=2?sec.name+' is '+g+' behind '+lead[0].name+' and breathing down his neck.':lead[0].name+' leads by '+g+'. Plenty of comp left to reel him in.')}
+  const wk=Math.max(0,...rows.map(r=>r.sess));if(wk>0){const b=rows.filter(r=>r.sess===wk).map(r=>r.name);out.push(lst(b)+(b.length>1?' have':' has')+' '+wk+' session'+(wk===1?'':'s')+' this week. Absolute weapon'+(b.length>1?'s':'')+'.')}
+  if(lowV<T[0].pts){out.push(lst(last.map(t=>t.name))+(last.length>1?' are':' is')+' propping up the table on '+lowV+'. The wooden spoon is already warming up.');
+    out.push('Gap from first to last is '+(T[0].pts-lowV)+' sessions. '+last[0].name+', that is a lot of leg days.')}
+  const gh=rows.filter(r=>r.sess===0).map(r=>r.name);if(gh.length&&gh.length<rows.length)out.push(lst(gh)+(gh.length>1?' haven\'t':' hasn\'t')+' been in this week. Search party leaves at dawn.');
+  const t1=today(),cur=T.map(t=>{const ds=new Set(S.all.filter(x=>x.player===t.name).map(x=>x.date));let d=ds.has(t1)?t1:addD(t1,-1),n=0;while(ds.has(d)){n++;d=addD(d,-1)}let g=0,e=addD(t1,-1);while(!ds.has(t1)&&!ds.has(e)&&e>=c.start&&g<60){g++;e=addD(e,-1)}return{name:t.name,n,g}});
+  const st=cur.reduce((a,b)=>b.n>a.n?b:a,{n:0});if(st.n>=3)out.push(st.name+' is on a '+st.n+'-day streak. Don\'t break the chain.');
+  const dr=cur.reduce((a,b)=>b.g>a.g?b:a,{g:0});if(dr.g>=3)out.push(dr.name+' hasn\'t trained in '+dr.g+' days. Someone check he\'s still alive.');
+  if(lw.length){const imp=rows.map(r=>({n:r.name,d:r.sess-((lw.find(x=>x.name===r.name)||{}).sess||0)})).sort((a,b)=>b.d-a.d)[0];if(imp&&imp.d>0)out.push(imp.n+' is already '+imp.d+' up on last week. Love to see it.')}
+  const early=Math.max(0,...rows.map(r=>r.early));if(early>=2){const e=rows.find(r=>r.early===early);out.push(e.name+' has been in before 7am '+early+' times this week. Does he sleep?')}
+  const mid=T[Math.floor(T.length/2)];if(mid&&mid.pts<T[0].pts)out.push(mid.name+' is sitting mid-table. Not great, not terrible. Very Switzerland.');
+  {const xd=Math.round((new Date(new Date().getFullYear(),11,25)-pd(today()))/864e5);if(xd>0&&xd<=24)out.push(xd+' sleep'+(xd===1?'':'s')+' till Christmas. Earn that pudding.');else if(xd===0)out.push('Merry Christmas, lifters. Log a session before the ham.');else if(xd<0&&xd>=-6)out.push('Christmas is done. Time to work off the ham.');}
+  if(last&&last.length&&lowV<T[0].pts)out.push(last[0].name+', Santa is checking his list. Right now you are on the slack list.');
+  out.push(W-w>0?(W-w)+' week'+(W-w===1?'':'s')+' to go. Anyone can still win this.':'Final week. Leave nothing in the tank.');
+  return out;
+}
+function showComm(){const el=$('#comm');if(!COMM.length){el.hidden=true;return}el.hidden=false;commI=(commI+1)%COMM.length;el.classList.remove('in');void el.offsetWidth;$('#commTxt').textContent=COMM[commI];el.classList.add('in')}
+$('#comm').addEventListener('click',()=>{showComm();clearInterval(commT);commT=setInterval(showComm,8000)});
+commT=setInterval(showComm,8000);
+/* ---------- weekly ---------- */
+const MET={gold:['#f6d365','#d9a514','#8a6508'],silver:['#eef0f3','#b7bcc4','#5f6670'],bronze:['#eab07a','#b86f35','#6b3e17'],wood:['#d9a066','#a86b35','#5c3814']};
+const EMB={
+ star:c=>{let p='';for(let i=0;i<10;i++){const r=i%2?4.6:10.5,a=Math.PI/5*i-Math.PI/2;p+=(i?'L':'M')+(32+r*Math.cos(a)).toFixed(1)+' '+(58+r*Math.sin(a)).toFixed(1)}return `<path d="${p}Z" fill="${c}"/>`},
+ sun:c=>`<circle cx="32" cy="58" r="5" fill="${c}"/>`+[0,45,90,135,180,225,270,315].map(d=>{const a=d*Math.PI/180;return `<line x1="${(32+8*Math.cos(a)).toFixed(1)}" y1="${(58+8*Math.sin(a)).toFixed(1)}" x2="${(32+11*Math.cos(a)).toFixed(1)}" y2="${(58+11*Math.sin(a)).toFixed(1)}" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`}).join(''),
+ moon:c=>`<path d="M35 47a11 11 0 1 0 6 19 9 9 0 0 1-6-19Z" fill="${c}"/><circle cx="40" cy="52" r="1.4" fill="${c}"/><circle cx="43" cy="57" r="1" fill="${c}"/>`,
+ spoon:c=>`<ellipse cx="32" cy="51" rx="5" ry="7" fill="${c}"/><rect x="30.6" y="56" width="2.8" height="13" rx="1.4" fill="${c}"/>`,
+ cup:c=>`<path d="M25 48h14v5c0 5-3 8-7 8s-7-3-7-8Z" fill="${c}"/><path d="M25 50h-3v2c0 3 2 4 4 4M39 50h3v2c0 3-2 4-4 4" fill="none" stroke="${c}" stroke-width="1.8"/><rect x="30.5" y="60" width="3" height="4" fill="${c}"/><rect x="26.5" y="64" width="11" height="3" rx="1" fill="${c}"/>`,
+ flame:c=>`<path d="M32 46c5 5 9 9 9 14a9 9 0 0 1-18 0c0-4 2-6 4-9 1 3 2 4 4 4-1-3-1-6 1-9Z" fill="${c}"/>`,
+ rise:c=>`<path d="M24 61a8 8 0 0 1 16 0Z" fill="${c}"/><line x1="21" y1="62.5" x2="43" y2="62.5" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`+[-60,-30,0,30,60].map(d=>{const a=(d-90)*Math.PI/180;return `<line x1="${(32+10.5*Math.cos(a)).toFixed(1)}" y1="${(61+10.5*Math.sin(a)).toFixed(1)}" x2="${(32+13*Math.cos(a)).toFixed(1)}" y2="${(61+13*Math.sin(a)).toFixed(1)}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`}).join('')
+};
+EMB.up=c=>`<path d="M32 45l10 11h-6v10h-8V56h-6Z" fill="${c}"/>`;
+EMB.bell=c=>`<rect x="19" y="56" width="26" height="4" rx="1.5" fill="${c}"/><rect x="18" y="50" width="5" height="16" rx="1.5" fill="${c}"/><rect x="41" y="50" width="5" height="16" rx="1.5" fill="${c}"/><rect x="14" y="53" width="4" height="10" rx="1.2" fill="${c}"/><rect x="46" y="53" width="4" height="10" rx="1.2" fill="${c}"/>`;
+EMB.crown=c=>`<path d="M20 66l-2-17 8 7 6-10 6 10 8-7-2 17Z" fill="${c}"/><circle cx="18" cy="48" r="2" fill="${c}"/><circle cx="32" cy="44.5" r="2" fill="${c}"/><circle cx="46" cy="48" r="2" fill="${c}"/>`;
+const KIND={'Lifter of the Week':['gold','star','#d7263d','#f4f4f1'],"Last Week's Lifter":['silver','bell','#1f5fbf','#b5d4f4'],'King Lifter':['gold','crown','#6b2fb3','#f2c230'],'Iron man':['bronze','bell','#3a3c41','#b9bcc2']};
+const SEMB={spoon:'<ellipse cx="31" cy="54" rx="5.5" ry="7" fill="#3b372f"/><rect x="29.6" y="59.5" width="2.8" height="13" rx="1.4" fill="#3b372f" transform="rotate(-10 31 66)"/>',
+ ghost:'<path d="M23 70V55a9 9 0 0 1 18 0v15l-3-3-3 3-3-3-3 3-3-3Z" fill="#d9d5cc"/><circle cx="28.5" cy="55" r="1.8" fill="#2a2723"/><circle cx="35.5" cy="55" r="1.8" fill="#2a2723"/><ellipse cx="32" cy="61" rx="2" ry="2.6" fill="#2a2723"/>',
+ zzz:'<text x="22" y="66" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="17" fill="#3b372f">Z</text><text x="32" y="58" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="12" fill="#3b372f">z</text><text x="39" y="51" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="9" fill="#3b372f">z</text>',
+ spoons:'<g transform="rotate(-25 32 58)"><ellipse cx="32" cy="50" rx="4.5" ry="6" fill="#3b372f"/><rect x="30.8" y="55" width="2.4" height="13" rx="1.2" fill="#3b372f"/></g><g transform="rotate(25 32 58)"><ellipse cx="32" cy="50" rx="4.5" ry="6" fill="#4d483d"/><rect x="30.8" y="55" width="2.4" height="13" rx="1.2" fill="#4d483d"/></g>'};
+const spoonG=(x,y,a,s=1,c1='#b9773c',c2='#8a4f20')=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})"><rect x="-3" y="-2" width="6" height="34" rx="3" fill="${c1}"/><rect x="-3" y="-2" width="2" height="34" rx="1" fill="#d8a066"/><ellipse cx="0" cy="-12" rx="9.5" ry="13" fill="${c1}"/><ellipse cx="0.6" cy="-12" rx="6.8" ry="10" fill="${c2}"/><path d="M-5 -19q4-4 9-1" stroke="#e2b27e" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M0 6v22" stroke="${c2}" stroke-width=".6" opacity=".6"/></g>`;
+const SART={
+ spoon:`<ellipse cx="32" cy="80" rx="20" ry="3" fill="#000" opacity=".35"/>${spoonG(32,44,28,1.15)}`,
+ spoons:`<ellipse cx="32" cy="80" rx="24" ry="3" fill="#000" opacity=".35"/>${spoonG(18,46,-22,.95,'#a8692f','#7a4219')}${spoonG(46,46,22,.95,'#a8692f','#7a4219')}${spoonG(25,44,-8,1,'#b9773c','#8a4f20')}${spoonG(39,44,8,1,'#c4834a','#8a4f20')}${spoonG(32,42,0,1.05,'#cf8f52','#94562a')}`,
+ ghost:`<g class="boo"><ellipse cx="32" cy="82" rx="14" ry="2.5" fill="#000" opacity=".35"/><path d="M12 74V36a20 20 0 0 1 40 0v38l-5-5-5 5-5-5-5 5-5-5-5 5-5-5Z" fill="#ecebe6"/><path d="M16 40a16 16 0 0 1 10-17" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/><ellipse cx="25" cy="38" rx="3.2" ry="4.2" fill="#1d1a17"/><ellipse cx="39" cy="38" rx="3.2" ry="4.2" fill="#1d1a17"/><ellipse cx="32" cy="51" rx="4.5" ry="6" fill="#1d1a17"/><path d="M12 54q-7 2-8-6M52 54q7 2 8-6" stroke="#ecebe6" stroke-width="5" fill="none" stroke-linecap="round"/></g>`,
+ zzz:`<rect x="4" y="58" width="56" height="16" rx="4" fill="#5b4a3a"/><rect x="4" y="72" width="4" height="8" fill="#3b2f24"/><rect x="56" y="72" width="4" height="8" fill="#3b2f24"/><rect x="2" y="48" width="8" height="26" rx="3" fill="#6b5745"/><ellipse cx="15" cy="53" rx="9" ry="5" fill="#d9d5cc"/><circle cx="16" cy="47" r="7" fill="#e3b48a"/><path d="M10 44q5-6 12-2" stroke="#3b2f24" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M14 48q2 1.5 4 0" stroke="#3b2f24" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M21 50a8 8 0 0 0 4-1" stroke="#3b2f24" stroke-width="1" fill="none"/><path d="M20 52q14-10 38-2v8H20Z" fill="#a32d2d"/><path d="M24 54q12-6 32-1" stroke="#c4554a" stroke-width="1.5" fill="none"/><g font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" fill="#efe6dc"><text x="26" y="38" font-size="14" class="z1">Z</text><text x="37" y="27" font-size="11" class="z2">z</text><text x="46" y="18" font-size="9" class="z3">z</text></g>`};
+const tin=e=>`<svg class="medal tin" viewBox="0 0 64 86" aria-hidden="true">${SART[e]}</svg>`;
+const shameCard=(t,e,who,val,none)=>`<div class="aw shame${who.length?'':' empty'}">${tin(e)}<b>${t}</b>${who.length?`<span class="who">${who.map(esc).join(', ')}</span><small class="num">${val}</small>`:`<small>${none}</small>`}</div>`;
+let mid=0;
+function medal(t,on,k){const [m,e,r1,r2]=KIND[k]||KIND[t]||KIND['Top of the week'],[l,b,d]=MET[m],id='mg'+(mid++);
+  return `<svg class="medal${on?'':' off'}" viewBox="0 0 64 86" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${l}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+  <path d="M14 0h14l10 36H24Z" fill="${r1}"/><path d="M21 0h4l10 36h-4Z" fill="${r2}" opacity=".9"/><path d="M50 0H36L26 36h14Z" fill="${r1}" style="filter:brightness(.82)"/><path d="M43 0h-4L29 36h4Z" fill="${r2}" opacity=".9"/>
+  <rect x="24" y="32" width="16" height="7" rx="2" fill="${b}"/>
+  <circle cx="32" cy="58" r="24" fill="${d}"/><circle cx="32" cy="58" r="22.5" fill="url(#${id})"/><circle cx="32" cy="58" r="17" fill="none" stroke="${d}" stroke-opacity=".35" stroke-width="1.5"/>
+  ${EMB[e](d)}<path d="M15 50a19 19 0 0 1 12-11" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/></svg>`}
+const awCard=(t,c,who,val,none)=>`<div class="aw${who.length?'':' empty'}">${medal(t,who.length)}<b>${t}</b>${who.length?`<span class="who">${who.map(esc).join(', ')}</span><small class="num">${val}</small>`:`<small>${none}</small>`}</div>`;
+const best=(rows,k)=>{const v=Math.max(0,...rows.map(r=>r[k]));return [v>0?rows.filter(r=>r[k]===v).map(r=>r.name):[],v]};
+let slogW=0;
+function renderWeeks(S){
+  const W=+C().weeks||12,cw=curW(),w=Math.min(Math.max(cw,1),W),live=cw>=1&&cw<=W;
+  const rows=Object.values(S.weeks[w-1]||{});
+  $('#awWkH').textContent=cw>W?'Final week':'Week '+w;
+  const any=rows.some(r=>r.sess);
+  $('#awNote').textContent=cw<1?'Awards start when the comp kicks off.':'';
+  const T=S.tot,done=cw>W?W:cw-1,lw=done>=1?done:0,wkRows=k=>Object.values(S.weeks[k-1]||{});
+  const lr=lw?wkRows(lw):[],pr=lw>1?wkRows(lw-1):[],lbl=t=>(cw>W?'Final week\'s ':'Last week\'s ')+t;
+  const [tw,tv]=best(rows,'sess'),[lwW,lwV]=lw?best(lr,'sess'):[[],0],sn=n=>n+(n===1?' session':' sessions');
+  const spV=lr.length?Math.min(...lr.map(r=>r.pts)):0,spW=lr.filter(r=>r.pts===spV).map(r=>r.name);
+  const gh=live?rows.filter(r=>r.sess===0).map(r=>r.name):[];
+  $('#awards').innerHTML=cw<1?'':[
+    awCard('Lifter of the Week',0,tw,sn(tv),'Nobody yet'),
+    awCard("Last Week's Lifter",0,lwW,sn(lwV),'After week 1'),
+    shameCard("Last Week's Wooden Spoon",'spoon',spW,spV+(spV===1?' pt':' pts'),'After week 1'),
+    shameCard("This Week's Ghosts",'ghost',gh,'0 sessions',"Everyone's been in")].join('');
+  const spoons={};for(let k=1;k<=lw;k++){const r=wkRows(k),v=Math.min(...r.map(x=>x.pts));r.filter(x=>x.pts===v).forEach(x=>spoons[x.name]=(spoons[x.name]||0)+1)}
+  const sc=best(T.map(t=>({name:t.name,n:spoons[t.name]||0})),'n');
+  const end=cw>W?addD(C().start,W*7-1):addD(today(),-1),dn=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+  const dr=T.map(t=>{const ds=[...new Set(S.all.filter(x=>x.player===t.name&&x.date<=end).map(x=>x.date))].sort();let g=0,prev=addD(C().start,-1);for(const d of ds){g=Math.max(g,dn(prev,d)-1);prev=d}g=Math.max(g,dn(prev,end));return{name:t.name,g}});
+  const dw=best(dr,'g'),[iw,iv]=best(T,'hits'),[ww,wv]=best(T,'sess'),tg=+C().pts.target||4;
+  $('#awSeason').innerHTML=cw<1?'<p class="mute">Starts when the comp kicks off.</p>':[
+    awCard('King Lifter',0,ww,wv+(wv===1?' session':' sessions'),'Nobody yet'),
+    awCard('Iron man',0,iw,iv+(iv===1?' week':' weeks')+' of '+tg+'+','Nobody yet'),
+    shameCard('Longest drought','zzz',dw[0],dw[1]+(dw[1]===1?' day off':' days off'),'Nobody yet'),
+    shameCard('Spoon collector','spoons',sc[0],sc[1]+(sc[1]===1?' spoon':' spoons'),'After week 1')].join('');
+  const call=C().calls?.[w];
+  $('#callBox').innerHTML=live&&call?`<div class="call"><b>Captain's call</b><br>${esc(call)}</div>`:'';
+  $('#wkNote').textContent=live?'Week '+w+' is highlighted: '+fmt(addD(C().start,(w-1)*7))+' to '+fmt(addD(C().start,w*7-1))+'.':cw<1?'Kicks off '+fmt(C().start||today())+'.':'Comp finished.';
+  const cls=i=>i+1===cw?'cur':i+1>cw?'fut':'';
+  $('#wkTable').innerHTML=`<thead><tr><th>Player</th>${Array.from({length:W},(_,i)=>`<th class="${cls(i)}">${i+1}</th>`).join('')}<th class="tot">Total</th></tr></thead><tbody>`+
+    T.map(t=>`<tr><td>${esc(t.name)}</td>${t.wk.map((v,i)=>`<td class="${cls(i)}">${i+1>cw?'·':v}</td>`).join('')}<td class="tot">${t.pts}</td></tr>`).join('')+'</tbody>';
+  $('#logd').hidden=!owner;if(!owner)return;
+  if(!slogW)slogW=w;const sel=$('#slogW');
+  if(document.activeElement!==sel)sel.innerHTML=Array.from({length:W},(_,i)=>`<option value="${i+1}" ${i+1===slogW?'selected':''}>${i+1}</option>`).join('');
+  const ss=S.all.filter(x=>wkOf(x.date)===slogW).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+  $('#slog').innerHTML=ss.length?`<thead><tr><th>When</th><th>Player</th><th></th></tr></thead><tbody>`+
+    ss.map(x=>`<tr><td class="num">${esc(fmt(x.date))} · ${esc(t12(x.time))}</td><td>${esc(x.player)}${x.by==='admin'&&!C().sample?' <small class="mute">added by admin</small>':''}</td><td><div class="acts"><button class="mini" data-ed="${esc(x.doc)}|${esc(x.id)}">Edit</button><button class="mini danger" data-del="${esc(x.doc)}|${esc(x.id)}">Delete</button></div></td></tr>`).join('')+'</tbody>'
+    :'<tbody><tr><td class="mute">Nothing logged that week.</td></tr></tbody>';
+}
+$('#slogW').addEventListener('change',e=>{slogW=+e.target.value;renderAll()});
+
+/* ---------- log ---------- */
+let selName='',sure=false;
+const nowTime=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())};
+const t12=t=>{const [h,m]=String(t||'0:0').split(':').map(Number);return ((h%12)||12)+':'+pad(m)+(h<12?'am':'pm')};
+const minsAgo=t=>{const [h,m]=t.split(':').map(Number),n=new Date();return n.getHours()*60+n.getMinutes()-(h*60+m)};
+function fmsg(el,t,err){el.className='msg'+(err?' err':'');el.textContent=t;if(!t)el.className=''}
+async function save(docId,fn,name){const ref=db.doc('subs/'+docId);const s=await ref.get();const d=s.exists?JSON.parse(JSON.stringify(s.data())):{name,sessions:[]};const nd=fn(d);await ref.set(nd)}
+function errText(e){return e?.code==='permission-denied'?'That didn\'t save. This name may be linked to another phone. Message the admin.':e?.code==='invalid_argument'?'You don\'t have permission to log yet. Ask the comp admin to share the tracker with you so you can edit.':e?.code==='quota_exceeded'?'The tracker is full. Tell the admin.':'Couldn\'t save just now. Check your connection and try again.'}
+function target(name){return slug(name)}
+const remember=n=>{try{localStorage.setItem('sll-name',n)}catch(e){}};
+const recall=()=>{try{return localStorage.getItem('sll-name')||''}catch(e){return ''}};
+const todays=name=>allS().filter(x=>x.player===name&&x.date===today()).sort((a,b)=>a.time.localeCompare(b.time));
+function tick(){const td=selName?todays(selName):[];$('#when').textContent=selName?fmt(today())+' · '+t12(nowTime())+(td.length?' · already logged today at '+td.map(x=>t12(x.time)).join(', '):''):''}
+function renderLog(S){
+  const n=myName(),who=$('#who'),btn=$('#lf-go'),hint=$('#logHint'),W=+C().weeks||12,w=curW();
+  if(!selName){const r=recall();if(players().includes(r))selName=r}
+  const taken=new Set([...subs].filter(([id,d])=>!id.startsWith('m-')&&id!==me&&d?.name).map(([,d])=>d.name));
+  let block='';
+  if(!db)block='Connecting to the comp…';
+  else if(!cfg||!players().length)block='The comp hasn\'t been set up yet. Check back soon.';
+  else if(!owner&&w<1)block='The comp kicks off '+fmt(C().start)+'. Come back then.';
+  else if(!owner&&w>W)block='The comp is over. Check the leaderboard.';
+  if(block){$('#whoWrap').hidden=true;hint.textContent=block;btn.hidden=true;$('#when').textContent=''}
+  else{
+    btn.hidden=false;
+    hint.textContent='Select your name, then hit the button when you\'re at the gym. It logs the session for right now.';
+    const ps=owner?players():(C().players||[]).filter(Boolean);
+    $('#whoWrap').hidden=false;
+    if(document.activeElement!==who){who.innerHTML=(selName?'':'<option value="" selected disabled>Select your name</option>')+players().map(p=>`<option value="${esc(p)}" ${p===selName?'selected':''}>${esc(p)}</option>`).join('');who.disabled=false}
+    const td=selName?todays(selName):[];
+    btn.disabled=!selName;btn.classList.toggle('again',td.length>0);
+    btn.textContent=!selName?'Pick your name':sure?'Tap again to log another':td.length?'Log another for '+selName:'Log session for '+selName;
+    tick();
+  }
+  const wk=curW(),mine=selName?S.all.filter(x=>x.player===selName&&wkOf(x.date)===wk).length:0;
+  $('#recent').textContent=selName&&!block?selName+' has '+mine+' session'+(mine===1?'':'s')+' this week. Logged by mistake? Message the admin.':'';
+}
+$('#who').addEventListener('change',e=>{selName=e.target.value;remember(selName);sure=false;fmsg($('#formMsg'),'');e.target.blur();renderAll()});
+$('#lf-go').addEventListener('click',async()=>{
+  const m=$('#formMsg'),btn=$('#lf-go'),name=selName;if(!name||!db||!cfg)return;
+  const td=todays(name),last=td[td.length-1];
+  if(last&&minsAgo(last.time)<60&&!sure){sure=true;fmsg(m,name+' already logged at '+t12(last.time)+'. Tap again only if this is a second session.');renderAll();setTimeout(()=>{if(sure){sure=false;fmsg(m,'');renderAll()}},6000);return}
+  sure=false;
+  const id=target(name),x={id:uid(),date:today(),time:nowTime(),at:new Date().toISOString(),by:owner?'admin':'player'};
+  btn.disabled=true;btn.textContent='Logging…';fmsg(m,'');
+  try{await save(id,d=>{d.name=d.name||name;d.sessions=[...(d.sessions||[]),x];return d},name);
+    const p=td.length<(+C().pts.cap||1)?'+'+sPts(x)+(sPts(x)===1?' pt':' pts'):'on the record (only '+(+C().pts.cap||1)+' a day scores)';
+    toast('Logged at '+t12(x.time)+'. '+name+' '+p);showTip(DONE[Math.floor(Math.random()*DONE.length)])}
+  catch(err){fmsg(m,errText(err),1)}
+  renderAll();
+});
+const TIPS=[
+ "Train now. Pudding later. That's the deal.",
+ "Santa does one big night a year. You can do one session today.",
+ "Christmas lunch is a bulk. Earn it.",
+ "Every rep now is a second helping of pav later.",
+ "Why did Santa go to the gym? To work on his sleigh-pull.",
+ "What do you call a lifter who skips Christmas training? A rest-ive slacker.",
+ "Even the elves make it to the workshop every day. No excuses.",
+ "Ho ho hold that plank.",
+ "Deck the halls, then deadlift. Mostly deadlift.",
+ "Rudolph didn't get famous by skipping leg day.",
+ "Nobody ever regretted a workout. Plenty have regretted the kebab after.",
+ "You don't have to go hard. You just have to go.",
+ "The hardest lift of the day is getting off the couch. You've done that, so the rest is easy.",
+ "Your future self is watching. Give him something to brag about.",
+ "Sore today, strong tomorrow, insufferable by week 12.",
+ "Consistency beats intensity. Show up, then show up again.",
+ "Skipping leg day is how you end up looking like a lollipop.",
+ "Every session is a point. Every point is bragging rights in the group chat.",
+ "The bar doesn't care how your day went. That's what makes it honest.",
+ "Ten minutes counts. Ten minutes is better than the Ghost award.",
+ "Small plates add up. Ask anyone who's ever loaded a bar.",
+ "Remember: the wooden spoon is forever. Screenshots are forever.",
+ "Warm up properly. Your hamstrings are older than you think.",
+ "You won't always be motivated, so be disciplined instead.",
+ "Somewhere, one of the boys is already at the gym. Just saying.",
+ "Progress, not perfection. One more session than last week is a win.",
+ "Drink water. Not just the stuff with hops in it.",
+ "Rest days are part of the program. Ghost weeks are not.",
+ "Strong is a skill. You practise it the same way as everything else: often.",
+ "If you're reading this, you're already halfway out the door. Keep going.",
+ "Lift heavy, walk tall, sleep like a baby.",
+ "Nobody's checking your form in the mirror. They're checking their own.",
+ "Twelve weeks goes fast. Make sure it's twelve good ones.",
+ "Today's session pays off at the beach in summer. Do the maths.",
+ "Be the reason someone else in the group gets off the couch.",
+ "The only bad workout is the one in the group chat that never happened.",
+ "Your gym bag has been in the car for three days. It wants out.",
+ "It's not about being better than the boys. Actually, it's a bit about that.",
+ "You're one session away from a better mood. Science, probably.",
+ "Breathe out on the hard part. Swear quietly if you must.",
+ "Why did the dumbbell break up with the bench? It needed more space to grow.",
+ "I told my mate I'd meet him at the gym. He didn't show. I guess the two of us will never work out.",
+ "What's a lifter's favourite day? Fryday. Kidding. It's chest day. Every day is chest day.",
+ "Why don't skeletons go to the gym? They don't have the guts. You do.",
+ "My trainer said I needed to work on my core. So I ate an apple.",
+ "What do you call a lazy kangaroo? A pouch potato. Don't be a pouch potato.",
+ "I've got a great relationship with the treadmill. We just keep running into each other.",
+ "Why did the gym close down? It just didn't work out.",
+ "How many lifters does it take to change a lightbulb? One, but he'll tell everyone about it for a week.",
+ "I wanted to do a 5k, but I accidentally did a 5 kebab. Close enough?",
+ "What's the best exercise for losing weight? Pushing yourself away from the table.",
+ "Why did the bodybuilder bring a ladder to the gym? He heard the bar had been raised.",
+ "I asked the gym instructor if he could teach me to do the splits. He said: how flexible are you? I said: I can't make Tuesdays.",
+ "Why do leg day and Mondays have so much in common? Nobody wants them, but everyone needs them.",
+ "What did the protein shake say to the lifter? Whey to go."];
+const DONE=["Logged. Santa saw that. You're on the nice list.","Session in the bank. Pudding unlocked.","Logged. The boys have been notified (spiritually).","That's a point on the board. Same time tomorrow?","Big effort. Hydrate and gloat responsibly.","Another one in the bank. The podium is getting nervous.","Done. You've officially earned a second coffee.","Logged. Somewhere a wooden spoon just got further away."];
+let tipI=Math.floor(Math.random()*TIPS.length);
+const showTip=t=>{$('#tipText').textContent=t};
+showTip(TIPS[tipI]);
+$('#tipNext').addEventListener('click',()=>{tipI=(tipI+1+Math.floor(Math.random()*(TIPS.length-1)))%TIPS.length;showTip(TIPS[tipI])});
+setInterval(tick,30000);
+{const sn=$('#snow');if(sn&&!matchMedia('(prefers-reduced-motion: reduce)').matches){let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;sn.innerHTML=Array.from({length:36},()=>{const z=2+r()*4;return `<i style="left:${(r()*100).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;--dx:${(r()*60-30).toFixed(0)}px;animation-duration:${(7+r()*9).toFixed(1)}s;animation-delay:-${(r()*14).toFixed(1)}s;opacity:${(.35+r()*.55).toFixed(2)}"></i>`}).join('')}
+const li=$('#lights');li.innerHTML='<i></i>'.repeat(Math.max(10,Math.round(innerWidth/26)))}
+
+/* ---------- admin ---------- */
+let adminFilled=false;
+function fillAdmin(force){
+  if(!owner)return;const f=$('#setForm');if(!force&&(adminFilled||f.contains(document.activeElement)))return;
+  const c=C();$('#s-title').value=c.title||'';$('#s-start').value=c.start||'';$('#s-weeks').value=c.weeks||12;
+  const ps=[...(c.players||[])];while(ps.length<8)ps.push('');
+  $('#s-names').innerHTML=ps.map((p,i)=>`<input id="s-n${i}" maxlength="24" placeholder="Player ${i+1}" value="${esc(p)}" aria-label="Player ${i+1}">`).join('');
+  for(const k of ['base','cap','target','bonus'])$('#p-'+k).value=c.pts[k];
+  if(cfgSeen)adminFilled=true;
+}
+function renderAdmin(){
+  $('#signin').hidden=owner;$('#adminOn').hidden=!owner;$('#seedCard').hidden=!(owner&&subsSeen&&subs.size===0);
+  if(!owner)return;fillAdmin();
+  const W=+C().weeks||12,cs=$('#c-week');
+  if(document.activeElement!==cs){const v=+cs.value||Math.max(1,Math.min(curW(),W));cs.innerHTML=Array.from({length:W},(_,i)=>`<option value="${i+1}" ${i+1===v?'selected':''}>Week ${i+1}</option>`).join('');if(document.activeElement!==$('#c-text'))$('#c-text').value=C().calls?.[cs.value]||''}
+  const ps=players(),a=$('#acc');if(a.contains(document.activeElement))return;
+  a.innerHTML=[...subs].map(([id,d])=>`<li><span>${id===me?'You':id.startsWith('m-')?'Added by admin':'Account '+esc(id.slice(0,6))} · ${(d.sessions||[]).length} sessions</span><select data-acc="${esc(id)}" aria-label="Name for this account">${ps.map(p=>`<option ${p===d.name?'selected':''}>${esc(p)}</option>`).join('')}</select>${id.startsWith('m-')?'':`<button type="button" class="mini danger" data-unlink="${esc(id)}">Unlink phone</button>`}</li>`).join('')||'<li class="mute">No one has logged in yet.</li>';
+}
+$('#c-week').addEventListener('change',()=>{$('#c-text').value=C().calls?.[$('#c-week').value]||''});
+$('#setForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('#setMsg');
+  const players=[...document.querySelectorAll('#s-names input')].map(i=>i.value.trim()).filter(Boolean);
+  if(new Set(players).size!==players.length)return fmsg(m,'Two players have the same name.',1);
+  const pts={};for(const k of ['base','cap','target','bonus'])pts[k]=Math.max(0,parseInt($('#p-'+k).value)||0);pts.cap=Math.max(1,pts.cap);
+  const nc={...C(),title:$('#s-title').value.trim()||'Gym comp',start:$('#s-start').value,weeks:Math.max(1,parseInt($('#s-weeks').value)||12),players,pts};
+  fmsg(m,'Saving…');try{const ref=db.doc('config/main'),s=await ref.get();const base=s.exists?JSON.parse(JSON.stringify(s.data())):{};await ref.set({...base,...nc,calls:base.calls||{}});fmsg(m,'');toast('Setup saved')}catch(err){fmsg(m,errText(err),1)}});
+$('#callForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('#callMsg');
+  try{const ref=db.doc('config/main'),s=await ref.get();if(!s.exists)return fmsg(m,'Save the comp setup first.',1);const d=JSON.parse(JSON.stringify(s.data()));d.calls=d.calls||{};const t=$('#c-text').value.trim();if(t)d.calls[$('#c-week').value]=t;else delete d.calls[$('#c-week').value];await ref.set(d);fmsg(m,'');toast('Call saved')}catch(err){fmsg(m,errText(err),1)}});
+let unSure='';$('#acc').addEventListener('click',async e=>{const b=e.target.closest('[data-unlink]');if(!b)return;const id=b.dataset.unlink;
+  if(unSure!==id){unSure=id;b.textContent='Tap again to unlink';setTimeout(()=>{if(unSure===id){unSure='';b.textContent='Unlink phone'}},4000);return}
+  unSure='';try{const d=JSON.parse(JSON.stringify(subs.get(id)||{}));if(!d.name)return;const mid=slug(d.name);const ex=(await db.doc('subs/'+mid).get());const old=ex.exists?ex.data():{name:d.name,sessions:[]};
+    const batch=db.batch();batch.set(db.doc('subs/'+mid),{name:d.name,sessions:[...(old.sessions||[]),...(d.sessions||[])]});batch.delete(db.doc('subs/'+id));await batch.commit();toast(d.name+' unlinked. They can pick their name again.')}catch(err){toast(errText(err))}});
+$('#acc').addEventListener('change',async e=>{const s=e.target.closest('[data-acc]');if(!s)return;try{await save(s.dataset.acc,d=>{d.name=s.value;return d});toast('Name updated')}catch(err){toast(errText(err))}});
+$('#csvBtn').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['player','week','date','time','logged by'],...allS().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(x=>[x.player,wkOf(x.date),x.date,x.time,x.by==='admin'?'admin':'player'])];
+  try{await navigator.clipboard.writeText(rows.map(r=>r.map(q).join(',')).join('\n'));$('#csvMsg').textContent='Copied '+(rows.length-1)+' sessions'}catch{$('#csvMsg').textContent='Copy was blocked by the browser.'}});
+
+/* ---------- edit / delete (owner) ---------- */
+let delSure='';
+$('#slog').addEventListener('click',async e=>{
+  const ed=e.target.closest('[data-ed]'),del=e.target.closest('[data-del]');
+  if(ed){const [doc,id]=ed.dataset.ed.split('|');const x=(subs.get(doc)?.sessions||[]).find(s=>s.id===id);if(!x)return;editing={doc,id};
+    $('#e-h').textContent='Edit '+(subs.get(doc)?.name||'')+'\'s session';$('#e-date').value=x.date;$('#e-time').value=x.time;fmsg($('#e-msg'),'');$('#ov').classList.add('on');$('#e-date').focus()}
+  if(del){const k=del.dataset.del;if(delSure!==k){delSure=k;del.textContent='Sure?';setTimeout(()=>{if(delSure===k){delSure='';del.textContent='Delete'}},4000);return}
+    delSure='';const [doc,id]=k.split('|');try{await save(doc,d=>{d.sessions=(d.sessions||[]).filter(s=>s.id!==id);return d});toast('Session deleted')}catch(err){toast(errText(err))}}
+});
+const closeEd=()=>{$('#ov').classList.remove('on');editing=null};
+$('#e-cancel').addEventListener('click',closeEd);
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeEd()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&editing)closeEd()});
+$('#editForm').addEventListener('submit',async e=>{e.preventDefault();if(!editing)return;const {doc,id}=editing;
+  const ch={date:$('#e-date').value,time:$('#e-time').value,edited:new Date().toISOString()};
+  try{await save(doc,d=>{d.sessions=(d.sessions||[]).map(s=>s.id===id?{...s,...ch}:s);return d});closeEd();toast('Session updated')}catch(err){fmsg($('#e-msg'),errText(err),1)}});
+
+let tt;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2800)}
+
+function renderAll(){const S=season();renderBoard(S);renderWeeks(S);renderLog(S);renderAdmin()}
+
+/* ---------- boot ---------- */
+let auth=null,subscribed=false;
+async function boot(){
+  route();renderAll();
+  const slow=setTimeout(()=>status('Still connecting. The comp data can\'t be reached yet; it will appear when the connection comes back.'),10000);
+  if(!window.firebase||String(FIREBASE_CONFIG.apiKey).startsWith('PASTE')){clearTimeout(slow);status('Setup needed: add your Firebase settings at the top of index.html.');return}
+  firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.firestore();
+  auth.onAuthStateChanged(async u=>{
+    me=u?u.uid:null;owner=!!(u&&u.email)&&u.email.toLowerCase()===String(ADMIN_EMAIL).toLowerCase();adminFilled=false;
+    route();renderAll();
+    if(subscribed)return;subscribed=true;
+    const fail=e=>{clearTimeout(slow);status(e&&e.code==='permission-denied'?'The comp data is locked. Check the Firestore rules were published.':'Lost connection to the comp data. Reopen the page to try again.')};
+    db.doc('config/main').onSnapshot(s=>{const d=s.exists?s.data():null;cfg=d?{...DEF,...d,pts:{...DEF.pts,...(d.pts||{})},calls:{...(d.calls||{})}}:null;if(!s.metadata.fromCache){const first=!cfgSeen;cfgSeen=true;if(first)adminFilled=false}renderAll()},fail);
+    db.collection('subs').onSnapshot(s=>{subs=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache){subsSeen=true;clearTimeout(slow);status('')}renderAll()},fail);
+  });
+}
+$('#signin').addEventListener('submit',async e=>{e.preventDefault();const m=$('#siMsg');if(!auth)return fmsg(m,'Not connected yet.',1);fmsg(m,'Signing in…');
+  try{await auth.signInWithEmailAndPassword($('#si-email').value.trim(),$('#si-pass').value);fmsg(m,'');$('#si-pass').value='';
+    if(auth.currentUser&&auth.currentUser.email.toLowerCase()!==String(ADMIN_EMAIL).toLowerCase())fmsg(m,'Signed in, but this email isn\'t the admin email set in index.html.',1)}
+  catch(err){fmsg(m,'Wrong email or password.',1)}});
+$('#signOut').addEventListener('click',async()=>{if(auth){await auth.signOut();location.hash='#board'}});
+$('#seedBtn').addEventListener('click',async()=>{const m=$('#seedMsg'),b=$('#seedBtn');b.disabled=true;fmsg(m,'Loading…');
+  try{const batch=db.batch();
+    batch.set(db.doc('config/main'),{title:'Santa’s Little Lifters',start:'2026-12-07',weeks:12,players:['Beno','Josh','Denis','Kyle','Ivan','Steve','Zai','Andrew'],pts:{base:1,cap:1,target:4,bonus:0},calls:{}});
+    const ses=(p,ds)=>ds.map((d,i)=>({id:'w1'+p.slice(0,2).toLowerCase()+i,date:d,time:'12:00',by:'admin'}));
+    [['Beno',['2026-12-08','2026-12-09','2026-12-10']],['Denis',['2026-12-08','2026-12-09','2026-12-10']],['Josh',['2026-12-09','2026-12-10']],['Zai',['2026-12-09','2026-12-10']]].forEach(([p,ds])=>batch.set(db.doc('subs/'+slug(p)),{name:p,sessions:ses(p,ds)}));
+    await batch.commit();fmsg(m,'');toast('Starting scores loaded')}
+  catch(err){fmsg(m,errText(err),1);b.disabled=false}});
+boot();
+}
+</script>
+</body>
+</html>
